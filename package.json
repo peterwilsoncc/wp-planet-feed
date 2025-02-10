@@ -1,0 +1,17 @@
+{
+  "name": "wp-planet-feed",
+  "version": "1.0.0",
+  "description": "A custom RSS feed for WordPress Planet (https://planet.wordpress.org/)",
+  "scripts": {
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/peterwilsoncc/wp-planet-feed.git"
+  },
+  "author": "Peter Wilson",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/peterwilsoncc/wp-planet-feed/issues"
+  },
+  "homepage": "https://github.com/peterwilsoncc/wp-planet-feed#readme"
+}
