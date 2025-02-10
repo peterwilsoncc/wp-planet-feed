@@ -2,10 +2,10 @@
 /**
  * Test Template
  *
- * @package PWCC\WpPluginTemplate\Tests
+ * @package PWCC\WpPlanetFeed\Tests
  */
 
-namespace PWCC\WpPluginTemplate\Tests;
+namespace PWCC\WpPlanetFeed\Tests;
 
 use WP_UnitTestCase;
 

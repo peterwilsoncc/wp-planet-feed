@@ -1,14 +1,14 @@
 <?php
 /**
- * WP Plugin Template
+ * WP Planet Feed
  *
- * @package           WpPluginTemplate
+ * @package           WpPlanetFeed
  * @author            Peter Wilson
  * @copyright         2023 Peter Wilson
  * @license           MIT
  */
 
-namespace PWCC\WpPluginTemplate;
+namespace PWCC\WpPlanetFeed;
 
 /**
  * Bootstrap the plugin.

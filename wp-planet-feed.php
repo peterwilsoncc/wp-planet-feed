@@ -1,25 +1,25 @@
 <?php
 /**
- * WP Plugin Template
+ * WP Planet Feed
  *
- * @package           WpPluginTemplate
+ * @package           WpPlanetFeed
  * @author            Peter Wilson
- * @copyright         YYYY Peter Wilson
+ * @copyright         2025 Peter Wilson
  * @license           MIT
  *
  * @wordpress-plugin
- * Plugin Name: WP Plugin Template
- * Description:
+ * Plugin Name: WP Planet Feed
+ * Description: A custom RSS feed for WordPress Planet (https://planet.wordpress.org/).
  * Version: 1.0.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Peter Wilson
  * Author URI: https://peterwilson.cc
  * License: MIT
- * Text Domain: wp-plugin-template
+ * Text Domain: wp-planet-feed
  */
 
-namespace PWCC\WpPluginTemplate;
+namespace PWCC\WpPlanetFeed;
 
 require_once __DIR__ . '/inc/namespace.php';
 
