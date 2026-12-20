@@ -79,7 +79,7 @@ Install it with Composer from the build branch:
 ```json
 {
 	"repositories": [
-		{ "type": "vcs", "url": "git@github.com:peterwilsoncc/planet-feed.git" }
+		{ "type": "vcs", "url": "git@github.com:peterwilsoncc/wp-planet-feed.git" }
 	],
 	"require": {
 		"peterwilsoncc/wp-planet-feed": "dev-build"

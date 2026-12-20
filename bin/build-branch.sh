@@ -27,7 +27,7 @@ set -euo pipefail
 BUILD_BRANCH="${BUILD_BRANCH:-build}"
 
 # Base of the URL a build commit names its source commit by.
-COMMIT_URL_BASE="https://github.com/peterwilsoncc/planet-feed/commit"
+COMMIT_URL_BASE="https://github.com/peterwilsoncc/wp-planet-feed/commit"
 
 # Files `npm run build` must have written, so a failed build is not committed.
 BUILD_ARTIFACTS=(
