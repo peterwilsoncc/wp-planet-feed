@@ -1,0 +1,12 @@
+{
+  "name": "peterwilsoncc/wp-planet-feed",
+  "description": "A custom Atom feed for Planet WordPress, and the per-post setting that decides what is in it.",
+  "type": "wordpress-muplugin",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Peter Wilson",
+      "email": "peter@peterwilson.cc"
+    }
+  ]
+}
