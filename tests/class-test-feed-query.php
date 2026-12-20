@@ -114,35 +114,35 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	public function data_feed_includes_the_expected_posts() {
 		return array(
 			// Tagged WordPress: in the feed unless it says otherwise.
-			'tagged wordpress, no term'                 => array( Taxonomy\TOPIC_TAG, array(), true ),
-			'tagged wordpress, default'                 => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DEFAULT_TERM ), true ),
-			'tagged wordpress, publish'                 => array( Taxonomy\TOPIC_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
-			'tagged wordpress, do not publish'          => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+			'tagged wordpress, no term'            => array( Taxonomy\TOPIC_TAG, array(), true ),
+			'tagged wordpress, default'            => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DEFAULT_TERM ), true ),
+			'tagged wordpress, publish'            => array( Taxonomy\TOPIC_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
+			'tagged wordpress, do not publish'     => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
 
 			// Tagged something else: out of the feed unless it says otherwise.
-			'tagged taskmaster, no term'                => array( self::OTHER_TAG, array(), false ),
-			'tagged taskmaster, default'                => array( self::OTHER_TAG, array( Taxonomy\DEFAULT_TERM ), false ),
-			'tagged taskmaster, publish'                => array( self::OTHER_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
-			'tagged taskmaster, do not publish'         => array( self::OTHER_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+			'tagged taskmaster, no term'           => array( self::OTHER_TAG, array(), false ),
+			'tagged taskmaster, default'           => array( self::OTHER_TAG, array( Taxonomy\DEFAULT_TERM ), false ),
+			'tagged taskmaster, publish'           => array( self::OTHER_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
+			'tagged taskmaster, do not publish'    => array( self::OTHER_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
 
 			// Untagged: the same as any tag the feed knows nothing about.
-			'untagged, no term'                         => array( '', array(), false ),
-			'untagged, default'                         => array( '', array( Taxonomy\DEFAULT_TERM ), false ),
-			'untagged, publish'                         => array( '', array( Taxonomy\PUBLISH_TERM ), true ),
-			'untagged, do not publish'                  => array( '', array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+			'untagged, no term'                    => array( '', array(), false ),
+			'untagged, default'                    => array( '', array( Taxonomy\DEFAULT_TERM ), false ),
+			'untagged, publish'                    => array( '', array( Taxonomy\PUBLISH_TERM ), true ),
+			'untagged, do not publish'             => array( '', array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
 
 			// Do not publish wins, whatever it is paired with.
-			'tagged wordpress, publish and do not'      => array(
+			'tagged wordpress, publish and do not' => array(
 				Taxonomy\TOPIC_TAG,
 				array( Taxonomy\PUBLISH_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
 				false,
 			),
-			'tagged wordpress, default and do not'      => array(
+			'tagged wordpress, default and do not' => array(
 				Taxonomy\TOPIC_TAG,
 				array( Taxonomy\DEFAULT_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
 				false,
 			),
-			'untagged, publish and do not'              => array(
+			'untagged, publish and do not'         => array(
 				'',
 				array( Taxonomy\PUBLISH_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
 				false,
