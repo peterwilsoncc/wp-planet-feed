@@ -1,15 +1,30 @@
 /**
  * The Planet WordPress setting.
  *
- * While the post is on its way to being published the setting is highlighted
- * and its panel cannot be collapsed over the decision: the panel draws the
- * setting whether it is open or shut, so the padding of an open panel is
- * applied either way, and its toggle stops responding.
+ * A post on its way to Planet WordPress is marked with a warning at the top
+ * of the setting. Once the post is published or scheduled the panel cannot be
+ * collapsed over the decision: the panel draws the setting whether it is open
+ * or shut, so the padding of an open panel is applied either way, and its
+ * toggle stops responding.
  */
 
-.components-panel__body.wp-planet-feed--locked {
+.wp-planet-feed__warning {
+	align-items: center;
 	background-color: #fcf9e7;
 	box-shadow: inset 3px 0 0 0 #dba617;
+	display: flex;
+	gap: 8px;
+	margin: 0 0 16px;
+	padding: 8px 12px;
+}
+
+.wp-planet-feed__warning-icon {
+	flex: none;
+	font-size: 14px;
+	line-height: 1;
+}
+
+.components-panel__body.wp-planet-feed--locked {
 	padding: 16px;
 }
 

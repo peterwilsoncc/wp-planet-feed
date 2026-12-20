@@ -20,18 +20,9 @@ use WP_UnitTestCase;
 class Test_Feed_Query extends WP_UnitTestCase {
 
 	/**
-	 * ID of the tag the default goes by.
-	 *
-	 * @var int
+	 * The slug of a tag the feed knows nothing about.
 	 */
-	public static $topic_tag_id;
-
-	/**
-	 * ID of a tag the feed knows nothing about.
-	 *
-	 * @var int
-	 */
-	public static $other_tag_id;
+	const OTHER_TAG = 'taskmaster';
 
 	/**
 	 * Create the tags shared by the tests.
@@ -39,7 +30,7 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	 * @param \WP_UnitTest_Factory $factory Factory instance.
 	 */
 	public static function wpSetUpBeforeClass( $factory ) {
-		self::$topic_tag_id = $factory->term->create(
+		$factory->term->create(
 			array(
 				'taxonomy' => 'post_tag',
 				'name'     => 'WordPress',
@@ -47,13 +38,38 @@ class Test_Feed_Query extends WP_UnitTestCase {
 			)
 		);
 
-		self::$other_tag_id = $factory->term->create(
+		$factory->term->create(
 			array(
 				'taxonomy' => 'post_tag',
 				'name'     => 'Taskmaster',
-				'slug'     => 'taskmaster',
+				'slug'     => self::OTHER_TAG,
 			)
 		);
+	}
+
+	/**
+	 * Create a post, tagged and marked as the case asks.
+	 *
+	 * @param string   $tag   Slug of the tag the post carries, an empty string for none.
+	 * @param string[] $terms Slugs of the Planet WordPress terms assigned to the post.
+	 * @return int The post ID.
+	 */
+	private function create_post( $tag, $terms ) {
+		$post_id = self::factory()->post->create();
+
+		if ( '' !== $tag ) {
+			$term = get_term_by( 'slug', $tag, 'post_tag' );
+
+			$this->assertInstanceOf( \WP_Term::class, $term, "The $tag tag should exist." );
+
+			wp_set_object_terms( $post_id, array( $term->term_id ), 'post_tag' );
+		}
+
+		if ( $terms ) {
+			wp_set_object_terms( $post_id, $terms, Taxonomy\TAXONOMY );
+		}
+
+		return $post_id;
 	}
 
 	/**
@@ -61,22 +77,12 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_feed_includes_the_expected_posts
 	 *
-	 * @param bool     $is_tagged Whether the post is tagged WordPress.
-	 * @param string[] $terms     Slugs of the Planet WordPress terms assigned to the post.
-	 * @param bool     $expected  Whether the post belongs in the feed.
+	 * @param string   $tag      Slug of the tag the post carries, an empty string for none.
+	 * @param string[] $terms    Slugs of the Planet WordPress terms assigned to the post.
+	 * @param bool     $expected Whether the post belongs in the feed.
 	 */
-	public function test_feed_includes_the_expected_posts( $is_tagged, $terms, $expected ) {
-		$post_id = self::factory()->post->create();
-
-		wp_set_object_terms(
-			$post_id,
-			array( $is_tagged ? self::$topic_tag_id : self::$other_tag_id ),
-			'post_tag'
-		);
-
-		if ( $terms ) {
-			wp_set_object_terms( $post_id, $terms, Taxonomy\TAXONOMY );
-		}
+	public function test_feed_includes_the_expected_posts( $tag, $terms, $expected ) {
+		$post_id = $this->create_post( $tag, $terms );
 
 		$query = new WP_Query(
 			array(
@@ -95,33 +101,50 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Data provider for test_feed_includes_the_expected_posts.
+	 * Data provider for:
+	 * - test_feed_includes_the_expected_posts
+	 * - test_feed_includes_only_the_expected_posts
+	 *
+	 * Every combination of the tag a post carries and the term it is marked
+	 * with, plus the contradictory pairs of terms, which the editor does not
+	 * offer but the database allows.
 	 *
 	 * @return array[] Test data.
 	 */
 	public function data_feed_includes_the_expected_posts() {
 		return array(
-			'tagged, no term'              => array( true, array(), true ),
-			'tagged, default'              => array( true, array( Taxonomy\DEFAULT_TERM ), true ),
-			'tagged, publish'              => array( true, array( Taxonomy\PUBLISH_TERM ), true ),
-			'tagged, do not publish'       => array( true, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
-			'untagged, no term'            => array( false, array(), false ),
-			'untagged, default'            => array( false, array( Taxonomy\DEFAULT_TERM ), false ),
-			'untagged, publish'            => array( false, array( Taxonomy\PUBLISH_TERM ), true ),
-			'untagged, do not publish'     => array( false, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
-			'tagged, publish and do not'   => array(
-				true,
+			// Tagged WordPress: in the feed unless it says otherwise.
+			'tagged wordpress, no term'                 => array( Taxonomy\TOPIC_TAG, array(), true ),
+			'tagged wordpress, default'                 => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DEFAULT_TERM ), true ),
+			'tagged wordpress, publish'                 => array( Taxonomy\TOPIC_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
+			'tagged wordpress, do not publish'          => array( Taxonomy\TOPIC_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+
+			// Tagged something else: out of the feed unless it says otherwise.
+			'tagged taskmaster, no term'                => array( self::OTHER_TAG, array(), false ),
+			'tagged taskmaster, default'                => array( self::OTHER_TAG, array( Taxonomy\DEFAULT_TERM ), false ),
+			'tagged taskmaster, publish'                => array( self::OTHER_TAG, array( Taxonomy\PUBLISH_TERM ), true ),
+			'tagged taskmaster, do not publish'         => array( self::OTHER_TAG, array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+
+			// Untagged: the same as any tag the feed knows nothing about.
+			'untagged, no term'                         => array( '', array(), false ),
+			'untagged, default'                         => array( '', array( Taxonomy\DEFAULT_TERM ), false ),
+			'untagged, publish'                         => array( '', array( Taxonomy\PUBLISH_TERM ), true ),
+			'untagged, do not publish'                  => array( '', array( Taxonomy\DO_NOT_PUBLISH_TERM ), false ),
+
+			// Do not publish wins, whatever it is paired with.
+			'tagged wordpress, publish and do not'      => array(
+				Taxonomy\TOPIC_TAG,
 				array( Taxonomy\PUBLISH_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
 				false,
 			),
-			'untagged, publish and do not' => array(
-				false,
-				array( Taxonomy\PUBLISH_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
-				false,
-			),
-			'tagged, default and do not'   => array(
-				true,
+			'tagged wordpress, default and do not'      => array(
+				Taxonomy\TOPIC_TAG,
 				array( Taxonomy\DEFAULT_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
+				false,
+			),
+			'untagged, publish and do not'              => array(
+				'',
+				array( Taxonomy\PUBLISH_TERM, Taxonomy\DO_NOT_PUBLISH_TERM ),
 				false,
 			),
 		);
@@ -137,19 +160,9 @@ class Test_Feed_Query extends WP_UnitTestCase {
 		$expected = array();
 
 		foreach ( $this->data_feed_includes_the_expected_posts() as $case ) {
-			list( $is_tagged, $terms, $is_included ) = $case;
+			list( $tag, $terms, $is_included ) = $case;
 
-			$post_id = self::factory()->post->create();
-
-			wp_set_object_terms(
-				$post_id,
-				array( $is_tagged ? self::$topic_tag_id : self::$other_tag_id ),
-				'post_tag'
-			);
-
-			if ( $terms ) {
-				wp_set_object_terms( $post_id, $terms, Taxonomy\TAXONOMY );
-			}
+			$post_id = $this->create_post( $tag, $terms );
 
 			if ( $is_included ) {
 				$expected[] = $post_id;
@@ -189,7 +202,9 @@ class Test_Feed_Query extends WP_UnitTestCase {
 
 		$this->assertSame( $status, get_post_status( $post_id ), 'The post should have the status under test.' );
 
-		wp_set_object_terms( $post_id, array( self::$topic_tag_id ), 'post_tag' );
+		$topic_tag = get_term_by( 'slug', Taxonomy\TOPIC_TAG, 'post_tag' );
+
+		wp_set_object_terms( $post_id, array( $topic_tag->term_id ), 'post_tag' );
 		wp_set_object_terms( $post_id, array( Taxonomy\PUBLISH_TERM ), Taxonomy\TAXONOMY );
 
 		$query = new WP_Query(

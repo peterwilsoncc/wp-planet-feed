@@ -159,6 +159,7 @@ class Test_Taxonomy extends WP_UnitTestCase {
 		$term_ids = Taxonomy\get_term_ids();
 
 		$this->assertSame( Taxonomy\REST_BASE, $settings['restBase'] );
+		$this->assertSame( Taxonomy\get_topic_tag(), $settings['topicTag'] );
 		$this->assertSame( $tag_id, $settings['topicTagId'] );
 		$this->assertSameSetsWithIndex(
 			array(
@@ -171,9 +172,15 @@ class Test_Taxonomy extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without the tag, the editor is told there is none to go by.
+	 * Without the tag, the editor is given the slug and no ID.
+	 *
+	 * A tag the site has not used yet is created as it is added to a post,
+	 * so the editor resolves it by slug rather than by the ID it was given.
 	 */
 	public function test_editor_settings_without_the_tag() {
-		$this->assertSame( 0, Taxonomy\get_editor_settings()['topicTagId'] );
+		$settings = Taxonomy\get_editor_settings();
+
+		$this->assertSame( Taxonomy\get_topic_tag(), $settings['topicTag'] );
+		$this->assertSame( 0, $settings['topicTagId'] );
 	}
 }

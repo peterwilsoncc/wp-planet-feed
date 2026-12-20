@@ -29,12 +29,18 @@ are filterable: `pwcc_planet_feed_topic_tag` and `pwcc_planet_feed_post_types`.
 ## The setting
 
 "Publish on Planet WP" is in the post sidebar and on the publish confirmation
-screen. The default is labelled with the answer it gives for the post in front
-of you, "Default (Yes)" or "Default (No)", so the effect of leaving it alone is
-on screen rather than recalled.
+screen. Its title carries the answer for the post in front of you, "Publish on
+Planet WP: Yes", and a post that goes to the planet is marked with a warning,
+whatever status it is in: "This post will be published to Planet WordPress",
+or "was published" once the post itself is published. The default is labelled with the answer it gives, "Default (Yes)" or
+"Default (No)", so the effect of leaving it alone is on screen rather than
+recalled.
 
-Once the post is published or scheduled the panel is highlighted and cannot be
-collapsed over the decision.
+All of it follows the post as it is edited: tagging a post WordPress turns the
+answer to Yes as the tag is added, and untagging it turns it back.
+
+Once the post is published or scheduled the panel cannot be collapsed over the
+decision.
 
 ## Development
 

@@ -324,7 +324,8 @@ function enqueue_editor_assets() {
  *
  *     @type string $restBase   The post attribute the terms are kept in.
  *     @type int[]  $terms      ID of each term, keyed by the value it stands for.
- *     @type int    $topicTagId ID of the tag a post is syndicated for by default, 0 if there is none.
+ *     @type string $topicTag   Slug of the tag a post is syndicated for by default.
+ *     @type int    $topicTagId ID of that tag, 0 if the site has not used it yet.
  * }
  */
 function get_editor_settings() {
@@ -338,6 +339,7 @@ function get_editor_settings() {
 			'publish'      => $term_ids[ PUBLISH_TERM ] ?? 0,
 			'doNotPublish' => $term_ids[ DO_NOT_PUBLISH_TERM ] ?? 0,
 		),
+		'topicTag'   => get_topic_tag(),
 		'topicTagId' => $topic_tag ? (int) $topic_tag->term_id : 0,
 	);
 }
