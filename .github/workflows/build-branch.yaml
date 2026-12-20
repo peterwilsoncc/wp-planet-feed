@@ -23,8 +23,9 @@ concurrency:
     group: build-branch
     cancel-in-progress: false
 
+# Read is all most of the run needs; the one job that writes asks for it.
 permissions:
-    contents: write
+    contents: read
 
 jobs:
     phpunit:
@@ -49,6 +50,10 @@ jobs:
         # build branch never moves on to one the site should not install.
         needs: ['phpunit', 'standards']
         runs-on: ubuntu-latest
+        # The only job that writes to the repository: it pushes the build
+        # branch.
+        permissions:
+            contents: write
 
         steps:
             - name: Checkout
@@ -83,9 +88,20 @@ jobs:
             - name: Build the commit
               run: bash bin/build-branch.sh
 
+            # The branch is created by the first run that reaches here, so
+            # the remote may not have it yet: `--verify --quiet` reports that
+            # as an empty string rather than echoing the ref back.
             - name: Push the build branch
               run: |
-                  if [ "$(git rev-parse refs/heads/build)" = "$(git rev-parse refs/remotes/origin/build 2>/dev/null || echo none)" ]; then
+                  built="$(git rev-parse --verify --quiet refs/heads/build)"
+                  pushed="$(git rev-parse --verify --quiet refs/remotes/origin/build || true)"
+
+                  if [ -z "$built" ]; then
+                      echo "There is no build branch, nothing to push."
+                      exit 1
+                  fi
+
+                  if [ "$built" = "$pushed" ]; then
                       echo "The build branch has not moved, nothing to push."
                       exit 0
                   fi
