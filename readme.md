@@ -1,5 +1,15 @@
 # WP Planet Feed
 
+> [!WARNING]
+> **Essentially a private plugin.** It is written for one site,
+> peterwilson.cc, and the code is public to read rather than to depend on. It
+> is not on wordpress.org. There is no support, there are no releases, and
+> nothing here promises to keep working the same way: the feed's path, the tag
+> it goes by and the wording of the setting are all assumptions about that one
+> site, and they change whenever that site needs them to. You are welcome to
+> take ideas from it, but installing it as it stands is not a supported thing
+> to do.
+
 A custom Atom feed for [Planet WordPress](https://planet.wordpress.org/), and
 the per-post setting that decides what is in it.
 
