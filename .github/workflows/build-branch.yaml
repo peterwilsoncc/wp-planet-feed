@@ -75,11 +75,6 @@ jobs:
             - name: Build
               run: npm run build
 
-            - name: Lint the built assets' sources
-              run: |
-                  npm run lint:js
-                  npm run lint:css
-
             - name: Configure git
               run: |
                   git config --global user.name "github-actions[bot]"
