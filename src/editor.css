@@ -1,0 +1,32 @@
+/**
+ * The Planet WordPress setting.
+ *
+ * While the post is on its way to being published the setting is highlighted
+ * and its panel cannot be collapsed over the decision: the panel draws the
+ * setting whether it is open or shut, so the padding of an open panel is
+ * applied either way, and its toggle stops responding.
+ */
+
+.components-panel__body.wp-planet-feed--locked {
+	background-color: #fcf9e7;
+	box-shadow: inset 3px 0 0 0 #dba617;
+	padding: 16px;
+}
+
+.components-panel__body.wp-planet-feed--locked > .components-panel__body-title {
+	margin: -16px;
+	margin-bottom: 5px;
+}
+
+.wp-planet-feed--locked > .components-panel__body-title:hover {
+	background: transparent;
+}
+
+.wp-planet-feed--locked > .components-panel__body-title > .components-panel__body-toggle {
+	cursor: default;
+	pointer-events: none;
+}
+
+.wp-planet-feed--locked .components-panel__body-toggle .components-panel__arrow {
+	display: none;
+}

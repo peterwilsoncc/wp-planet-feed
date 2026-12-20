@@ -1,13 +1,7 @@
 {
 	"name": "peterwilsoncc/wp-planet-feed",
-	"description": "WP Planet Feed.",
-	"type": "wordpress-plugin",
-	"require-dev": {
-		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-		"phpcompatibility/phpcompatibility-wp": "^2.1",
-		"wp-coding-standards/wpcs": "^3.0",
-		"yoast/phpunit-polyfills": "^2.0"
-	},
+	"description": "A custom Atom feed for Planet WordPress, and the per-post setting that decides what is in it.",
+	"type": "wordpress-muplugin",
 	"license": "MIT",
 	"authors": [
 		{
@@ -15,6 +9,12 @@
 			"email": "peter@peterwilson.cc"
 		}
 	],
+	"require-dev": {
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"wp-coding-standards/wpcs": "^3.0",
+		"yoast/phpunit-polyfills": "^2.0"
+	},
 	"config": {
 		"sort-packages": true,
 		"allow-plugins": {

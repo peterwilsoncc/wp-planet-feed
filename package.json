@@ -1,7 +1,7 @@
 {
 	"name": "wp-planet-feed",
 	"version": "1.0.0",
-	"description": "A custom RSS feed for WordPress Planet (https://planet.wordpress.org/)",
+	"description": "A custom Atom feed for Planet WordPress, and the per-post setting that decides what is in it.",
 	"author": "Peter Wilson",
 	"license": "MIT",
 	"keywords": [
@@ -17,10 +17,14 @@
 		"url": "https://github.com/peterwilsoncc/wp-planet-feed/issues"
 	},
 	"devDependencies": {
+		"@wordpress/components": "^45.2.1",
+		"@wordpress/data": "^11.4.1",
+		"@wordpress/editor": "^16.4.1",
+		"@wordpress/plugins": "^8.4.1",
 		"@wordpress/scripts": "^38.0.1"
 	},
 	"scripts": {
-		"build": "wp-scripts build",
+		"build": "wp-scripts build src/editor.js",
 		"check-engines": "wp-scripts check-engines",
 		"check-licenses": "wp-scripts check-licenses",
 		"format": "wp-scripts format",
@@ -30,7 +34,7 @@
 		"lint:pkg-json": "wp-scripts lint-pkg-json",
 		"packages-update": "wp-scripts packages-update",
 		"plugin-zip": "wp-scripts plugin-zip",
-		"start": "wp-scripts start",
+		"start": "wp-scripts start src/editor.js",
 		"test:e2e": "wp-scripts test-e2e",
 		"test:unit": "wp-scripts test-unit-js"
 	}

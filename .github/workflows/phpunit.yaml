@@ -13,45 +13,14 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    run:
-        runs-on: ubuntu-latest
-        env:
-            DB_DATABASE: wordpress_test
-            DB_USER: root
-            DB_PASSWORD: root
+    phpunit:
+        name: PHPUnit
         strategy:
             matrix:
                 php-versions: ['8.4']
                 wp-versions: ['latest', 'trunk']
-        name: WP ${{ matrix.wp-versions }} / PHP ${{ matrix.php-versions }}
-
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Setup PHP
-              uses: shivammathur/setup-php@v2
-              with:
-                  php-version: ${{ matrix.php-versions }}
-
-            - name: Check PHP Version
-              run: php -v
-
-            - name: Install Subversion.
-              run: |
-                  sudo apt-get update -y
-                  sudo apt-get install -y subversion
-
-            - name: Composer install
-              run: composer install --optimize-autoloader --prefer-dist
-
-            - name: Install WP Tests
-              run: |
-                  sudo /etc/init.d/mysql start
-                  bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp-versions }}
-
-            - name: PHPUnit tests
-              run: ./vendor/bin/phpunit
-              env:
-                  WP_TESTS_DIR: ${{ runner.temp }}/wordpress-tests-lib
-                  WP_CORE_DIR: ${{ runner.temp }}/wordpress
+            fail-fast: false
+        uses: ./.github/workflows/phpunit-reusable.yml
+        with:
+            wp-version: ${{ matrix.wp-versions }}
+            php-version: ${{ matrix.php-versions }}

@@ -1,0 +1,105 @@
+name: Build Branch
+
+# Builds each new commit of `main` on to the orphan `build` branch, which
+# holds the plugin as it is installed: the files of `git archive` plus the
+# editor assets built from `src/`.
+#
+# The build is gated: the branch only moves when the unit tests and the coding
+# standards pass for the commit being built, so the ref the site installs from
+# is green by construction. The work is done by `bin/build-branch.sh`.
+
+on:
+    push:
+        branches:
+            - main
+    workflow_dispatch:
+
+# One run at a time: each run appends to the build branch and pushes it.
+concurrency:
+    group: build-branch
+    cancel-in-progress: false
+
+permissions:
+    contents: write
+
+jobs:
+    phpunit:
+        name: PHPUnit
+        strategy:
+            matrix:
+                php-versions: ['8.4']
+                wp-versions: ['latest', 'trunk']
+            fail-fast: false
+        uses: ./.github/workflows/phpunit-reusable.yml
+        with:
+            wp-version: ${{ matrix.wp-versions }}
+            php-version: ${{ matrix.php-versions }}
+
+    standards:
+        name: PHP Coding Standards
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: 7.4
+                  tools: composer:v2
+
+            - name: Composer install
+              run: composer install --optimize-autoloader --prefer-dist
+
+            - name: Coding Sniffs.
+              run: ./vendor/bin/phpcs --report-full
+
+    build-branch:
+        name: Build each commit of main
+        # The gate: a commit that fails either check is not built, so the
+        # build branch never moves on to one the site should not install.
+        needs: ['phpunit', 'standards']
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  # The whole history, and every branch: the build branch is
+                  # checked out and committed to.
+                  fetch-depth: 0
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: npm
+
+            - name: npm install
+              run: npm ci
+
+            - name: Build
+              run: npm run build
+
+            - name: Lint the built assets' sources
+              run: |
+                  npm run lint:js
+                  npm run lint:css
+
+            - name: Configure git
+              run: |
+                  git config --global user.name "github-actions[bot]"
+                  git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            - name: Build the commit
+              run: bash bin/build-branch.sh
+
+            - name: Push the build branch
+              run: |
+                  if [ "$(git rev-parse refs/heads/build)" = "$(git rev-parse refs/remotes/origin/build 2>/dev/null || echo none)" ]; then
+                      echo "The build branch has not moved, nothing to push."
+                      exit 0
+                  fi
+
+                  git push origin build:build
