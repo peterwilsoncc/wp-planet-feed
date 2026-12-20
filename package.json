@@ -4,10 +4,10 @@
 	"description": "A custom RSS feed for WordPress Planet (https://planet.wordpress.org/)",
 	"author": "Peter Wilson",
 	"license": "MIT",
-  "keywords": [
-    "planet-wordpress",
-    "rss"
-  ],
+	"keywords": [
+		"planet-wordpress",
+		"rss"
+	],
 	"homepage": "https://github.com/peterwilsoncc/wp-planet-feed#readme",
 	"repository": {
 		"type": "git",
@@ -17,7 +17,7 @@
 		"url": "https://github.com/peterwilsoncc/wp-planet-feed/issues"
 	},
 	"devDependencies": {
-		"@wordpress/scripts": "^30.10.0"
+		"@wordpress/scripts": "^38.0.1"
 	},
 	"scripts": {
 		"build": "wp-scripts build",
