@@ -1,9 +1,10 @@
 name: Coding Standards
 
+# Pull requests only. A push to `main` runs the same checks as the gate on the
+# build branch, see build-branch.yaml, and running them here as well would run
+# each of them twice for every commit that lands.
+
 on:
-    push:
-        branches:
-            - main
     pull_request:
         branches:
             - main
@@ -13,29 +14,6 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    run:
-        runs-on: ubuntu-latest
-        name: PHP Coding Standards
-
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Setup PHP
-              uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 7.4
-                  tools: composer:v2, cs2pr
-
-            - name: Check PHP Version
-              run: php -v
-
-            - name: Composer install
-              run: composer install --optimize-autoloader --prefer-dist
-
-            - name: Coding Sniffs.
-              run: ./vendor/bin/phpcs --report-full --report-checkstyle=${{ runner.temp }}/phpcs-report.xml
-
-            - name: Show PHPCS results in PR
-              if: ${{ always() }}
-              run: cs2pr ${{ runner.temp }}/phpcs-report.xml
+    standards:
+        name: Coding Standards
+        uses: ./.github/workflows/coding-standards-reusable.yml

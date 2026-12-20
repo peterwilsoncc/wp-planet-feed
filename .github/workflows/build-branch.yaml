@@ -7,6 +7,10 @@ name: Build Branch
 # The build is gated: the branch only moves when the unit tests and the coding
 # standards pass for the commit being built, so the ref the site installs from
 # is green by construction. The work is done by `bin/build-branch.sh`.
+#
+# The checks run here rather than in phpunit.yaml and coding-standards.yaml,
+# which are left to pull requests: a commit that lands on `main` is checked
+# once, by the run that decides whether to build it.
 
 on:
     push:
@@ -36,24 +40,8 @@ jobs:
             php-version: ${{ matrix.php-versions }}
 
     standards:
-        name: PHP Coding Standards
-        runs-on: ubuntu-latest
-
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v4
-
-            - name: Setup PHP
-              uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 7.4
-                  tools: composer:v2
-
-            - name: Composer install
-              run: composer install --optimize-autoloader --prefer-dist
-
-            - name: Coding Sniffs.
-              run: ./vendor/bin/phpcs --report-full
+        name: Coding Standards
+        uses: ./.github/workflows/coding-standards-reusable.yml
 
     build-branch:
         name: Build each commit of main
