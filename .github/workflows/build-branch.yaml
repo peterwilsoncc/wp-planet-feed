@@ -45,7 +45,7 @@ jobs:
         uses: ./.github/workflows/coding-standards-reusable.yml
 
     build-branch:
-        name: Build each commit of main
+        name: Build distribution version of plugin
         # The gate: a commit that fails either check is not built, so the
         # build branch never moves on to one the site should not install.
         needs: ['phpunit', 'standards']
