@@ -130,6 +130,7 @@ class Test_Feed_Dates extends WP_UnitTestCase {
 	 * Data provider for:
 	 * - test_published_time_carries_the_buffer
 	 * - test_published_time_is_untouched_outside_the_feed
+	 * - test_modified_time_is_never_updated_in_the_feed
 	 *
 	 * @return array[] Test data.
 	 */
@@ -178,6 +179,56 @@ class Test_Feed_Dates extends WP_UnitTestCase {
 			get_post_time( 'Y-m-d H:i:s', true ),
 			get_post_modified_time( 'Y-m-d H:i:s', true ),
 			'The feed should report one time for both.'
+		);
+	}
+
+	/**
+	 * Editing a post does not change the time the feed reports.
+	 *
+	 * The planet sorts by the modified time, so a post whose modified time
+	 * moved would be pushed back to the top of the planet by a typo fixed
+	 * weeks later. The feed reports the published time in its place, and
+	 * this is the test that says so: the post is edited, which stamps it as
+	 * modified now, and the feed goes on reporting the time it did before.
+	 *
+	 * @dataProvider data_published_time_carries_the_buffer
+	 *
+	 * @param bool $gmt Whether to ask for the time in GMT.
+	 */
+	public function test_modified_time_is_never_updated_in_the_feed( $gmt ) {
+		Feed\is_planet_wordpress_feed( true );
+
+		$before = get_post_modified_time( 'Y-m-d H:i:s', $gmt );
+
+		wp_update_post(
+			array(
+				'ID'           => self::$post_id,
+				'post_content' => 'Edited a day after it was published.',
+			)
+		);
+
+		/*
+		 * The filter reads the post from the global, which still holds the
+		 * post as it was before the edit.
+		 */
+		$GLOBALS['post'] = get_post( self::$post_id );
+
+		$this->assertNotSame(
+			$GLOBALS['post']->post_date_gmt,
+			$GLOBALS['post']->post_modified_gmt,
+			'The edit should have stamped the post as modified since it was published.'
+		);
+
+		$this->assertSame(
+			$before,
+			get_post_modified_time( 'Y-m-d H:i:s', $gmt ),
+			'The feed should report the same modified time after an edit as before it.'
+		);
+
+		$this->assertSame(
+			get_post_time( 'Y-m-d H:i:s', $gmt ),
+			get_post_modified_time( 'Y-m-d H:i:s', $gmt ),
+			'The feed should still report the published time in place of the modified time.'
 		);
 	}
 
