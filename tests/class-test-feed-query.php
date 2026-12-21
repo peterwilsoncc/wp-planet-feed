@@ -7,9 +7,12 @@
 
 namespace PWCC\WpPlanetFeed\Tests;
 
+use PWCC\WpPlanetFeed\Feed;
 use PWCC\WpPlanetFeed\Taxonomy;
 use WP_Query;
 use WP_UnitTestCase;
+
+use const PWCC\WpPlanetFeed\BUFFER;
 
 /**
  * Test the combinations of the WordPress tag and the Planet WordPress term.
@@ -50,12 +53,27 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	/**
 	 * Create a post, tagged and marked as the case asks.
 	 *
-	 * @param string   $tag   Slug of the tag the post carries, an empty string for none.
-	 * @param string[] $terms Slugs of the Planet WordPress terms assigned to the post.
+	 * The post is dated clear of the buffer unless the case asks otherwise,
+	 * so a case about the terms is not also a case about the buffer.
+	 *
+	 * @param string   $tag          Slug of the tag the post carries, an empty string for none.
+	 * @param string[] $terms        Slugs of the Planet WordPress terms assigned to the post.
+	 * @param int|null $seconds_ago  How long ago the post was published. Default clear of the buffer.
 	 * @return int The post ID.
 	 */
-	private function create_post( $tag, $terms ) {
-		$post_id = self::factory()->post->create();
+	private function create_post( $tag, $terms, $seconds_ago = null ) {
+		if ( null === $seconds_ago ) {
+			$seconds_ago = BUFFER + HOUR_IN_SECONDS;
+		}
+
+		$published = gmdate( 'Y-m-d H:i:s', time() - $seconds_ago );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_date'     => $published,
+				'post_date_gmt' => $published,
+			)
+		);
 
 		if ( '' !== $tag ) {
 			$term = get_term_by( 'slug', $tag, 'post_tag' );
@@ -73,6 +91,28 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Run the query the feed runs.
+	 *
+	 * The feed's own arguments, so a change to what it asks for is a change
+	 * to what these tests run.
+	 *
+	 * @return WP_Query The query, of post IDs.
+	 */
+	private function query_the_feed() {
+		return new WP_Query(
+			array_merge(
+				Feed\get_feed_query_args(),
+				array(
+					'fields'                 => 'ids',
+					'posts_per_page'         => 100,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			)
+		);
+	}
+
+	/**
 	 * A post is in the feed for the right combination of terms.
 	 *
 	 * @dataProvider data_feed_includes_the_expected_posts
@@ -84,14 +124,7 @@ class Test_Feed_Query extends WP_UnitTestCase {
 	public function test_feed_includes_the_expected_posts( $tag, $terms, $expected ) {
 		$post_id = $this->create_post( $tag, $terms );
 
-		$query = new WP_Query(
-			array(
-				'fields'                 => 'ids',
-				'tax_query'              => Taxonomy\get_feed_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-			)
-		);
+		$query = $this->query_the_feed();
 
 		$this->assertSame(
 			$expected ? array( $post_id ) : array(),
@@ -169,17 +202,101 @@ class Test_Feed_Query extends WP_UnitTestCase {
 			}
 		}
 
-		$query = new WP_Query(
+		$query = $this->query_the_feed();
+
+		$this->assertSameSets( $expected, $query->posts );
+	}
+
+	/**
+	 * A post is held back from the feed until it has cleared the buffer.
+	 *
+	 * @dataProvider data_feed_excludes_posts_inside_the_buffer
+	 *
+	 * @param int $seconds_ago How long ago the post was published.
+	 */
+	public function test_feed_excludes_posts_inside_the_buffer( $seconds_ago ) {
+		$this->create_post( Taxonomy\TOPIC_TAG, array(), $seconds_ago );
+
+		$this->assertSame(
+			array(),
+			$this->query_the_feed()->posts,
+			'A post published this recently should not be in the feed.'
+		);
+	}
+
+	/**
+	 * Data provider for test_feed_excludes_posts_inside_the_buffer.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_feed_excludes_posts_inside_the_buffer() {
+		return array(
+			'published now'                 => array( 0 ),
+			'published a minute ago'        => array( MINUTE_IN_SECONDS ),
+			'published half the buffer ago' => array( (int) floor( BUFFER / 2 ) ),
+			'published just inside it'      => array( BUFFER - 5 ),
+		);
+	}
+
+	/**
+	 * A post that has cleared the buffer is in the feed.
+	 *
+	 * @dataProvider data_feed_includes_posts_past_the_buffer
+	 *
+	 * @param int $seconds_ago How long ago the post was published.
+	 */
+	public function test_feed_includes_posts_past_the_buffer( $seconds_ago ) {
+		$post_id = $this->create_post( Taxonomy\TOPIC_TAG, array(), $seconds_ago );
+
+		$this->assertSame(
+			array( $post_id ),
+			$this->query_the_feed()->posts,
+			'A post published this long ago should be in the feed.'
+		);
+	}
+
+	/**
+	 * Data provider for test_feed_includes_posts_past_the_buffer.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_feed_includes_posts_past_the_buffer() {
+		return array(
+			'published just past it' => array( BUFFER + 5 ),
+			'published an hour ago'  => array( HOUR_IN_SECONDS ),
+			'published a day ago'    => array( DAY_IN_SECONDS ),
+			'published a year ago'   => array( YEAR_IN_SECONDS ),
+		);
+	}
+
+	/**
+	 * The buffer holds a post back however it is marked for the feed.
+	 *
+	 * An explicit Yes says which feed a post belongs in, not when it gets
+	 * there.
+	 */
+	public function test_buffer_applies_to_posts_marked_for_the_feed() {
+		$post_id = $this->create_post( '', array( Taxonomy\PUBLISH_TERM ), MINUTE_IN_SECONDS );
+
+		$this->assertSame(
+			array(),
+			$this->query_the_feed()->posts,
+			'A post marked for the feed should still wait out the buffer.'
+		);
+
+		wp_update_post(
 			array(
-				'fields'                 => 'ids',
-				'posts_per_page'         => 100,
-				'tax_query'              => Taxonomy\get_feed_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
+				'ID'            => $post_id,
+				'post_date'     => gmdate( 'Y-m-d H:i:s', time() - ( BUFFER + MINUTE_IN_SECONDS ) ),
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - ( BUFFER + MINUTE_IN_SECONDS ) ),
 			)
 		);
 
-		$this->assertSameSets( $expected, $query->posts );
+		$this->assertSame(
+			array( $post_id ),
+			$this->query_the_feed()->posts,
+			'The same post should be in the feed once it has cleared the buffer.'
+		);
 	}
 
 	/**
@@ -207,16 +324,7 @@ class Test_Feed_Query extends WP_UnitTestCase {
 		wp_set_object_terms( $post_id, array( $topic_tag->term_id ), 'post_tag' );
 		wp_set_object_terms( $post_id, array( Taxonomy\PUBLISH_TERM ), Taxonomy\TAXONOMY );
 
-		$query = new WP_Query(
-			array(
-				'fields'                 => 'ids',
-				'tax_query'              => Taxonomy\get_feed_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-			)
-		);
-
-		$this->assertSame( array(), $query->posts );
+		$this->assertSame( array(), $this->query_the_feed()->posts );
 	}
 
 	/**

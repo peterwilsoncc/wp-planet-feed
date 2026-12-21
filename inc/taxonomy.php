@@ -15,6 +15,8 @@ namespace PWCC\WpPlanetFeed\Taxonomy;
 use PWCC\WpPlanetFeed;
 use WP_Post;
 
+use const PWCC\WpPlanetFeed\BUFFER;
+
 /**
  * The taxonomy name.
  */
@@ -326,6 +328,7 @@ function enqueue_editor_assets() {
  *     @type int[]  $terms      ID of each term, keyed by the value it stands for.
  *     @type string $topicTag   Slug of the tag a post is syndicated for by default.
  *     @type int    $topicTagId ID of that tag, 0 if the site has not used it yet.
+ *     @type int    $buffer     Seconds a post is held back from the feed for.
  * }
  */
 function get_editor_settings() {
@@ -341,5 +344,6 @@ function get_editor_settings() {
 		),
 		'topicTag'   => get_topic_tag(),
 		'topicTagId' => $topic_tag ? (int) $topic_tag->term_id : 0,
+		'buffer'     => BUFFER,
 	);
 }

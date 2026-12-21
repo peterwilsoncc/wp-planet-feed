@@ -21,6 +21,7 @@
 		"@wordpress/core-data": "^9.4.1",
 		"@wordpress/data": "^11.4.1",
 		"@wordpress/editor": "^16.4.1",
+		"@wordpress/element": "^10.4.1",
 		"@wordpress/plugins": "^8.4.1",
 		"@wordpress/scripts": "^38.0.1"
 	},

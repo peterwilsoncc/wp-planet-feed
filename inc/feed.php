@@ -10,7 +10,10 @@
 
 namespace PWCC\WpPlanetFeed\Feed;
 
+use PWCC\WpPlanetFeed;
 use PWCC\WpPlanetFeed\Taxonomy;
+
+use const PWCC\WpPlanetFeed\BUFFER;
 
 /**
  * Bootstrap the feed.
@@ -19,6 +22,7 @@ function bootstrap() {
 	add_action( 'init', __NAMESPACE__ . '\\rewrite_rules' );
 	add_action( 'parse_request', __NAMESPACE__ . '\\parse_request' );
 }
+
 /**
  * Check if the current request is for the Planet WordPress feed.
  *
@@ -79,7 +83,8 @@ function parse_request( $wp ) {
 	$wp->query_vars['feed'] = 'atom';
 	is_planet_wordpress_feed( true );
 
-	// Filter the modified time for posts and the feed.
+	// Filter the published and modified times for posts and the feed.
+	add_filter( 'get_post_time', __NAMESPACE__ . '\\filter_post_time', 10, 3 );
 	add_filter( 'get_post_modified_time', __NAMESPACE__ . '\\filter_post_modified_time', 10, 3 );
 	add_filter( 'get_feed_build_date', __NAMESPACE__ . '\\filter_feed_build_date', 10, 2 );
 	add_filter( 'wpseo_include_rss_footer', __NAMESPACE__ . '\\filter_wpseo_include_rss_footer', 10, 2 );
@@ -93,19 +98,119 @@ function parse_request( $wp ) {
 }
 
 /**
+ * Get the query arguments the feed is built from.
+ *
+ * The posts the Planet WordPress taxonomy says belong in the feed, published
+ * long enough ago to have cleared the buffer.
+ *
+ * @return array Query arguments.
+ */
+function get_feed_query_args() {
+	return array(
+		'tax_query'  => Taxonomy\get_feed_tax_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+		'date_query' => get_feed_date_query(),
+	);
+}
+
+/**
+ * Get the date query that holds a post back from the feed.
+ *
+ * A post is out of the feed until it has been published for the length of
+ * the buffer, so there is time to fix a typo, or to take the post down
+ * again, before it is syndicated.
+ *
+ * The published time is compared in GMT, as the stored GMT dates are, rather
+ * than against the site's clock.
+ *
+ * @return array The date query.
+ */
+function get_feed_date_query() {
+	return array(
+		array(
+			'column'    => 'post_date_gmt',
+			'before'    => gmdate( 'Y-m-d H:i:s', time() - BUFFER ),
+			'inclusive' => true,
+		),
+	);
+}
+
+/**
  * Filter the posts.
  *
- * If the query is for the custom feed, filter the posts to the ones the
- * Planet WordPress taxonomy says belong in it: those tagged WordPress
- * unless they are marked as not for the feed, plus any post marked for the
- * feed whether or not it is tagged WordPress.
+ * If the query is for the custom feed, filter the posts to the ones that
+ * belong in it, see `get_feed_query_args()`.
  *
  * @param \WP_Query $query WordPress query object.
  */
 function filter_posts( $query ) {
 	if ( ! is_admin() && $query->is_main_query() && $query->is_feed() ) {
-		$query->set( 'tax_query', Taxonomy\get_feed_tax_query() );
+		foreach ( get_feed_query_args() as $key => $value ) {
+			$query->set( $key, $value );
+		}
 	}
+}
+
+/**
+ * Filter the post's published time for the Planet WordPress feed.
+ *
+ * The time is moved forward by the buffer, in GMT and in the site's own
+ * time, so the moment a post reaches the planet is the moment it claims to
+ * have been published. Without it a post would arrive already half an hour
+ * old, and sort below posts the planet has had all along.
+ *
+ * Runs on the `get_post_time` filter, so it reaches the feed alone: the
+ * filter is only added for this request, see `parse_request()`.
+ *
+ * @param string|int $time   The post time, as `get_post_time()` formatted it.
+ * @param string     $format The format for the time.
+ * @param bool       $gmt    Whether the time is in GMT.
+ * @return string|int The buffered time in the same format.
+ */
+function filter_post_time( $time, $format, $gmt ) {
+	if ( ! is_planet_wordpress_feed() ) {
+		return $time;
+	}
+
+	$post = get_post();
+
+	// This should never be the case but it's here just in case.
+	if ( ! $post ) {
+		return $time;
+	}
+
+	$datetime = get_post_datetime( $post, 'date', $gmt ? 'gmt' : 'local' );
+
+	if ( false === $datetime ) {
+		return $time;
+	}
+
+	$datetime = $datetime->modify( '+' . BUFFER . ' seconds' );
+
+	if ( 'U' === $format || 'G' === $format ) {
+		$timestamp = $datetime->getTimestamp();
+
+		/*
+		 * A sum of the timestamp and the offset, as `get_post_time()` itself
+		 * returns for a local time. Ideally never used, but it is not this
+		 * filter's place to put it right.
+		 */
+		if ( ! $gmt ) {
+			$timestamp += $datetime->getOffset();
+		}
+
+		return $timestamp;
+	}
+
+	/*
+	 * `get_post_datetime()` hands back the time in the site's own timezone
+	 * whichever source it was asked for, so a GMT time has to be put back
+	 * into GMT before it is formatted, as `get_post_time()` does.
+	 */
+	if ( $gmt ) {
+		$datetime = $datetime->setTimezone( new \DateTimeZone( 'UTC' ) );
+	}
+
+	return $datetime->format( $format );
 }
 
 /**
@@ -113,7 +218,8 @@ function filter_posts( $query ) {
  *
  * This function returns the post time instead of the modified time
  * to ensure that editing a post does not rebump the post in the
- * Planet WordPress feed.
+ * Planet WordPress feed. The published time it hands back carries the
+ * buffer, see `filter_post_time()`, so both times move together.
  *
  * Runs on the `get_post_modified_time` filter.
  *
@@ -192,6 +298,15 @@ function filter_feed_build_date( $max_modified_time, $format ) {
 	}
 
 	if ( false !== $datetime ) {
+		/*
+		 * The entries carry the buffer, so the feed does too: a post reaches
+		 * the feed a buffer after it was published, which is the moment the
+		 * feed last changed. Without it the feed would report itself as
+		 * older than the newest entry in it, and an aggregator that trusts
+		 * the build date could pass the post by.
+		 */
+		$datetime = $datetime->modify( '+' . BUFFER . ' seconds' );
+
 		$max_modified_time = $datetime->format( $format );
 	}
 

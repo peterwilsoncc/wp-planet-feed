@@ -11,6 +11,17 @@
 namespace PWCC\WpPlanetFeed;
 
 /**
+ * How long a post is held back from the feed after it is published.
+ *
+ * A post is out of the feed until it has been published this long, and its
+ * dates in the feed are moved forward by the same amount, so the moment it
+ * reaches the planet is the moment it claims to have been published. The
+ * delay is there to leave room to fix a typo, or to take a post down again,
+ * before it is syndicated.
+ */
+const BUFFER = 30 * MINUTE_IN_SECONDS;
+
+/**
  * Bootstrap the plugin.
  */
 function bootstrap() {

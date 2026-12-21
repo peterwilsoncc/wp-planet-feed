@@ -36,6 +36,18 @@ public.
 The tag the default goes by, and the post types a post can be syndicated from,
 are filterable: `pwcc_planet_feed_topic_tag` and `pwcc_planet_feed_post_types`.
 
+## The buffer
+
+A post is held out of the feed for 30 minutes after it is published, which
+leaves room to fix a typo, or to take a post down again, before it goes to the
+planet. The dates in the feed move forward by the same 30 minutes, so the
+moment a post reaches the planet is the moment it claims to have been
+published, rather than arriving half an hour old and sorting below posts the
+planet has had all along. The feed's own build date moves with them.
+
+Nothing outside the feed sees the shifted dates: the filters are added for a
+request to the feed and nowhere else.
+
 ## The setting
 
 "Publish on Planet WP" is in the post sidebar and on the publish confirmation
