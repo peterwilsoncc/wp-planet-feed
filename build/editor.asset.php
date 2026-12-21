@@ -5,7 +5,8 @@
 		'wp-core-data',
 		'wp-data',
 		'wp-editor',
+		'wp-element',
 		'wp-plugins'
 	),
-	'version' => 'f6d9c84275d1965a201d'
+	'version' => 'ba019c09116dcdd5e40d'
 );

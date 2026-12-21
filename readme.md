@@ -1,5 +1,15 @@
 # WP Planet Feed
 
+> [!WARNING]
+> **Essentially a private plugin.** It is written for one site,
+> peterwilson.cc, and the code is public to read rather than to depend on. It
+> is not on wordpress.org. There is no support, there are no releases, and
+> nothing here promises to keep working the same way: the feed's path, the tag
+> it goes by and the wording of the setting are all assumptions about that one
+> site, and they change whenever that site needs them to. You are welcome to
+> take ideas from it, but installing it as it stands is not a supported thing
+> to do.
+
 A custom Atom feed for [Planet WordPress](https://planet.wordpress.org/), and
 the per-post setting that decides what is in it.
 
@@ -25,6 +35,18 @@ public.
 
 The tag the default goes by, and the post types a post can be syndicated from,
 are filterable: `pwcc_planet_feed_topic_tag` and `pwcc_planet_feed_post_types`.
+
+## The buffer
+
+A post is held out of the feed for 30 minutes after it is published, which
+leaves room to fix a typo, or to take a post down again, before it goes to the
+planet. The dates in the feed move forward by the same 30 minutes, so the
+moment a post reaches the planet is the moment it claims to have been
+published, rather than arriving half an hour old and sorting below posts the
+planet has had all along. The feed's own build date moves with them.
+
+Nothing outside the feed sees the shifted dates: the filters are added for a
+request to the feed and nowhere else.
 
 ## The setting
 
@@ -79,7 +101,7 @@ Install it with Composer from the build branch:
 ```json
 {
 	"repositories": [
-		{ "type": "vcs", "url": "git@github.com:peterwilsoncc/planet-feed.git" }
+		{ "type": "vcs", "url": "git@github.com:peterwilsoncc/wp-planet-feed.git" }
 	],
 	"require": {
 		"peterwilsoncc/wp-planet-feed": "dev-build"
