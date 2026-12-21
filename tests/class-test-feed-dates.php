@@ -90,6 +90,7 @@ class Test_Feed_Dates extends WP_UnitTestCase {
 		add_filter( 'get_post_time', 'PWCC\\WpPlanetFeed\\Feed\\filter_post_time', 10, 3 );
 		add_filter( 'get_post_modified_time', 'PWCC\\WpPlanetFeed\\Feed\\filter_post_modified_time', 10, 3 );
 
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		$GLOBALS['post'] = get_post( self::$post_id );
 	}
 
@@ -211,6 +212,7 @@ class Test_Feed_Dates extends WP_UnitTestCase {
 		 * The filter reads the post from the global, which still holds the
 		 * post as it was before the edit.
 		 */
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		$GLOBALS['post'] = get_post( self::$post_id );
 
 		$this->assertNotSame(
