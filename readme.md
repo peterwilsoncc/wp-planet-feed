@@ -61,6 +61,12 @@ recalled.
 All of it follows the post as it is edited: tagging a post WordPress turns the
 answer to Yes as the tag is added, and untagging it turns it back.
 
+The warning says what happens to the post in front of you rather than what the
+setting says. A scheduled post is told the buffer only starts once it goes
+live; a published post inside the buffer counts down to the moment it goes; a
+private post is told it is not going anywhere, as the feed takes published
+posts alone, and its title reads No however it is marked.
+
 Once the post is published or scheduled the panel cannot be collapsed over the
 decision.
 

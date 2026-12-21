@@ -43,6 +43,19 @@ const PUBLISHED_STATUSES = [ 'publish', 'future' ];
 const PUBLISHED_STATUS = 'publish';
 
 /**
+ * The status of a post that is waiting for its publication date.
+ */
+const SCHEDULED_STATUS = 'future';
+
+/**
+ * The status of a post nobody else can read.
+ *
+ * The feed takes published posts alone, so a private post does not reach the
+ * planet however it is marked.
+ */
+const PRIVATE_STATUS = 'private';
+
+/**
  * How often the countdown to the feed is redrawn, in milliseconds.
  *
  * It counts in minutes, so this only has to be fine enough that the number
@@ -78,55 +91,50 @@ function getValue( assigned ) {
  * the page was drawn: a tag the site has not used before is created as it is
  * added, so an ID resolved up front answers for a tag that did not exist yet.
  *
- * @return {Object} The value, whether the post is tagged WordPress, whether
- *                  it is syndicated as it stands, whether it is published and
- *                  when, whether it is on its way to being published, and a
+ * @return {Object} The value, whether the post is tagged WordPress, what the
+ *                  setting answers and whether the post reaches the planet,
+ *                  the status the post is in and when it was published, and a
  *                  setter for the value.
  */
 function usePlanetSetting() {
 	// The editor names a taxonomy's attribute for its REST base.
 	const field = settings.restBase;
 
-	const { value, isTagged, isPublished, publishedAt, willPublish } =
-		useSelect(
-			( select ) => {
-				const { getEditedPostAttribute } = select( editorStore );
-				const assigned = getEditedPostAttribute( field ) || [];
-				const tags = getEditedPostAttribute( 'tags' ) || [];
+	const post = useSelect(
+		( select ) => {
+			const { getEditedPostAttribute } = select( editorStore );
+			const assigned = getEditedPostAttribute( field ) || [];
+			const tags = getEditedPostAttribute( 'tags' ) || [];
+			const status = getEditedPostAttribute( 'status' );
 
-				// The REST date carries no zone, and is in GMT.
-				const dateGmt = getEditedPostAttribute( 'date_gmt' );
-				const publishedTime = dateGmt
-					? Date.parse( `${ dateGmt }Z` )
-					: NaN;
+			// The REST date carries no zone, and is in GMT.
+			const dateGmt = getEditedPostAttribute( 'date_gmt' );
+			const publishedTime = dateGmt ? Date.parse( `${ dateGmt }Z` ) : NaN;
 
-				const records = tags.length
-					? select( coreStore ).getEntityRecords(
-							'taxonomy',
-							'post_tag',
-							{ include: tags, per_page: -1, context: 'view' }
-						)
-					: [];
+			const records = tags.length
+				? select( coreStore ).getEntityRecords(
+						'taxonomy',
+						'post_tag',
+						{ include: tags, per_page: -1, context: 'view' }
+					)
+				: [];
 
-				return {
-					value: getValue( assigned ),
-					// Until the records arrive, go by the ID the page was drawn with.
-					isTagged: records
-						? records.some(
-								( tag ) => tag.slug === settings.topicTag
-							)
-						: !! settings.topicTagId &&
-							tags.includes( settings.topicTagId ),
-					isPublished:
-						PUBLISHED_STATUS === getEditedPostAttribute( 'status' ),
-					publishedAt: isNaN( publishedTime ) ? null : publishedTime,
-					willPublish: PUBLISHED_STATUSES.includes(
-						getEditedPostAttribute( 'status' )
-					),
-				};
-			},
-			[ field ]
-		);
+			return {
+				value: getValue( assigned ),
+				// Until the records arrive, go by the ID the page was drawn with.
+				isTagged: records
+					? records.some( ( tag ) => tag.slug === settings.topicTag )
+					: !! settings.topicTagId &&
+						tags.includes( settings.topicTagId ),
+				isPublished: PUBLISHED_STATUS === status,
+				isScheduled: SCHEDULED_STATUS === status,
+				isPrivate: PRIVATE_STATUS === status,
+				publishedAt: isNaN( publishedTime ) ? null : publishedTime,
+				willPublish: PUBLISHED_STATUSES.includes( status ),
+			};
+		},
+		[ field ]
+	);
 
 	const { editPost } = useDispatch( editorStore );
 
@@ -135,17 +143,17 @@ function usePlanetSetting() {
 
 	// What the setting answers for this post, the default resolved.
 	const isSyndicated =
-		'publish' === value || ( 'default' === value && isTagged );
+		'publish' === post.value ||
+		( 'default' === post.value && post.isTagged );
 
-	return {
-		value,
-		isTagged,
-		isPublished,
-		publishedAt,
-		isSyndicated,
-		willPublish,
-		setValue,
-	};
+	/*
+	 * Whether the post reaches the planet, which is not the same question: a
+	 * private post is not in the feed whatever the setting says, as the feed
+	 * takes published posts alone.
+	 */
+	const goesToPlanet = isSyndicated && ! post.isPrivate;
+
+	return { ...post, isSyndicated, goesToPlanet, setValue };
 }
 
 /**
@@ -185,25 +193,49 @@ function useMinutesUntilFeed( { isPublished, publishedAt } ) {
 }
 
 /**
- * The warning a post that goes to Planet WordPress is marked with.
+ * A number of minutes, with the right noun on the end.
  *
- * A post that has been published but is still inside the buffer counts down
- * to the moment it goes, rather than claiming either tense.
+ * @param {number} minutes A number of minutes.
+ * @return {string} The minutes, as they are read.
+ */
+function getMinutes( minutes ) {
+	return `${ minutes } ${ 1 === minutes ? 'minute' : 'minutes' }`;
+}
+
+/**
+ * The warning a post the setting answers Yes for is marked with.
+ *
+ * Each status says what happens to this post rather than what the setting
+ * says: a post inside the buffer counts down to the moment it goes, a
+ * scheduled post is told the buffer waits for its publication date before it
+ * starts, and a private post is told it is not going anywhere.
  *
  * @param {Object}  setting             The setting, as `usePlanetSetting()` reads it.
  * @param {boolean} setting.isPublished Whether the post is published.
+ * @param {boolean} setting.isScheduled Whether the post waits for its publication date.
+ * @param {boolean} setting.isPrivate   Whether the post is private.
  * @param {number}  minutes             Minutes until the post reaches the feed.
  * @return {string} The warning.
  */
-function getWarning( { isPublished }, minutes ) {
+function getWarning( { isPublished, isScheduled, isPrivate }, minutes ) {
+	if ( isPrivate ) {
+		return 'This post is private, so it will not be published to Planet WordPress.';
+	}
+
+	if ( isScheduled ) {
+		return `This post will be published to Planet WordPress ${ getMinutes(
+			Math.round( settings.buffer / 60 )
+		) } after it goes live.`;
+	}
+
 	if ( ! isPublished ) {
 		return 'This post will be published to Planet WordPress.';
 	}
 
 	if ( minutes > 0 ) {
-		return `This post will be published on Planet WordPress in ${ minutes } ${
-			1 === minutes ? 'minute' : 'minutes'
-		}.`;
+		return `This post will be published to Planet WordPress in ${ getMinutes(
+			minutes
+		) }.`;
 	}
 
 	return 'This post was published to Planet WordPress.';
@@ -212,12 +244,16 @@ function getWarning( { isPublished }, minutes ) {
 /**
  * The title of the panel, which carries the answer for this post.
  *
+ * The answer is what happens to the post, not what the setting says: a
+ * private post reads No however it is marked, as it is not going to reach
+ * the planet, and the warning underneath says why.
+ *
  * @param {Object}  setting              The setting, as `usePlanetSetting()` reads it.
- * @param {boolean} setting.isSyndicated Whether the post goes to Planet WordPress.
+ * @param {boolean} setting.goesToPlanet Whether the post reaches Planet WordPress.
  * @return {string} The title.
  */
-function getTitle( { isSyndicated } ) {
-	return `${ TITLE }: ${ isSyndicated ? 'Yes' : 'No' }`;
+function getTitle( { goesToPlanet } ) {
+	return `${ TITLE }: ${ goesToPlanet ? 'Yes' : 'No' }`;
 }
 
 /**
